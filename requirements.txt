@@ -1,0 +1,7 @@
+highway-env
+stable-baselines3
+gymnasium
+tensorboard
+matplotlib
+numpy
+scipy
