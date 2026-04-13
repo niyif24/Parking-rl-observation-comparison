@@ -13,7 +13,7 @@ env = gym.make("parking-v0", render_mode="human")
 obs, info = env.reset()
 
 # Run 100 steps of the simulation
-for _ in range(100):
+for _ in range(1000):
     action = env.action_space.sample()  # random actions
 
     # Execute that action in the environment and get back:
