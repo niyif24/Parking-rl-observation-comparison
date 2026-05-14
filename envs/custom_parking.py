@@ -1,10 +1,7 @@
 """
 custom_parking.py
-
-Custom parking environment subclasses for the RL Parking project.
-These extend highway-env's built-in ParkingEnv to create controlled
-experimental layouts (simple and complex).
-
+Custom parking environments for the RL parking project.
+Subclasses highway-env's ParkingEnv with simple and complex lot layouts.
 """
 
 import numpy as np
@@ -14,181 +11,154 @@ from highway_env.road.lane import StraightLane, LineType
 from highway_env.vehicle.kinematics import Vehicle
 from highway_env.vehicle.objects import Landmark, Obstacle
 
-# Change lot configuration for both simple and complex parking environments
+
 class SimpleParkingEnv(ParkingEnv):
     """
-    A simple, open parking lot with:
-    - Wide driving aisles
-    - No parked/obstacle vehicles
-    - A single goal spot the agent must park in
-
-    Inherits reward, termination, and observation logic from ParkingEnv.
-    Only the physical layout (_create_road) and vehicle placement
-    (_create_vehicles) are customised.
+    Simple open parking lot with wide aisles and a small number of parked cars.
+    Two rows of spots face a central driving aisle. Inherits reward and
+    termination logic from ParkingEnv, only the layout is customised.
     """
 
     @classmethod
     def default_config(cls) -> dict:
-        """
-        Start from ParkingEnv's defaults, then override anything
-        specific to the simple layout.
-        """
         config = super().default_config()
-        config.update(
-            {
-                # layout overrides
-                "parking_spots": 10,       # total spots per row
-                "lot_length": 8,           # length of each parking spot (metres)
-                "lot_width": 4,            # width of each parking spot (metres)
-                "aisle_width": 10,         # driving aisle width (wide for easy manoeuvring)
-                "vehicles_count": 3,
-                "parked_vehicles": 4,      # number of static parked cars per episode
-                "duration": 100,           # max steps per episode
-                "controlled_vehicles": 1,
-                "screen_width": 700,
-                "screen_height": 700,
-            }
-        )
+        config.update({
+            "parking_spots": 10,
+            "lot_length": 8,
+            "lot_width": 4,
+            "aisle_width": 10,
+            "vehicles_count": 3,
+            "parked_vehicles": 4,
+            "duration": 100,
+            "controlled_vehicles": 1,
+            "screen_width": 700,
+            "screen_height": 700,
+        })
         return config
 
     def _create_road(self):
-        """
-        Build the road network for the simple lot.
-        Each parking spot is a short StraightLane perpendicular to the aisle.
-        """
-        net = RoadNetwork()
+        """Builds the road network with two rows of spots and perimeter barriers."""
+        network = RoadNetwork()
 
-        # grabbing values from config settings
-        spots = self.config["parking_spots"]
-        length = self.config["lot_length"]    # length of each spot (y-direction)
-        width = self.config["lot_width"]      # width of each spot (x-direction)
-        aisle = self.config["aisle_width"]
+        # Pulling config values into local variables
+        numberOfSpots = self.config["parking_spots"]
+        spotLength = self.config["lot_length"]
+        spotWidth = self.config["lot_width"]
+        aisleWidth = self.config["aisle_width"]
 
-        # Build parking spot lanes
-        # Two rows of spots face inward toward a central driving aisle.
-        # Top row - spots face downward (y = 0  → y = length)
-        # Bottom row - spots face upward (y = length + aisle → y = length + aisle + length)
+        lineTypes = (LineType.CONTINUOUS, LineType.CONTINUOUS)
 
-        lt = (LineType.CONTINUOUS, LineType.CONTINUOUS)  # solid lines on both sides
-
+        # Creating two rows of parking spots that face inward toward the aisle
         for row in range(2):
-            for spot in range(spots):
-                x = spot * width  # horizontal position of this spot
+            for spot in range(numberOfSpots):
+                xPosition = spot * spotWidth
 
                 if row == 0:
-                    # Top row: spot entrance faces the aisle (points downward)
-                    start = np.array([x, 0])
-                    end = np.array([x, length])
+                    # Top row faces downward into the aisle
+                    start = np.array([xPosition, 0])
+                    end = np.array([xPosition, spotLength])
                 else:
-                    # Bottom row: spot entrance faces the aisle (points upward)
-                    y_offset = length + aisle
-                    start = np.array([x, y_offset + length])
-                    end = np.array([x, y_offset])
+                    # Bottom row faces upward into the aisle
+                    yOffset = spotLength + aisleWidth
+                    start = np.array([xPosition, yOffset + spotLength])
+                    end = np.array([xPosition, yOffset])
 
-                # Each spot is a lane: ("row", "spot_index", None)
-                net.add_lane(
-                    str(row),
-                    str(spot),
-                    StraightLane(
-                        start, end,
-                        width=width,
-                        line_types=lt,
-                    ),
+                network.add_lane(
+                    str(row), str(spot),
+                    StraightLane(start, end, width=spotWidth, line_types=lineTypes),
                 )
 
-        self.road = Road( network=net, np_random=self.np_random,
-                          record_history=self.config.get("show_trajectories", False),
+        self.road = Road(
+            network=network, np_random=self.np_random,
+            record_history=self.config.get("show_trajectories", False),
         )
 
-        # barriers around the lot
-        lot_w = spots * width  # lot width (x)
-        lot_h = 2 * length + aisle  # lot height (y)
-        margin = 2  # padding outside the spots
-        spacing = 2  # gap between barrier objects
+        # Placing barrier obstacles around the lot perimeter
+        lotWidth = numberOfSpots * spotWidth
+        lotHeight = 2 * spotLength + aisleWidth
+        margin = 2
+        spacing = 2
 
-        # Place Obstacle objects along each edge
-        for x in np.arange(-margin, lot_w + margin, spacing):
-            self.road.objects.append(Obstacle(self.road, [x, -margin]))  # top
-            self.road.objects.append(Obstacle(self.road, [x, lot_h + margin]))  # bottom
-        for y in np.arange(-margin, lot_h + margin, spacing):
-            self.road.objects.append(Obstacle(self.road, [-margin, y]))  # left
-            self.road.objects.append(Obstacle(self.road, [lot_w + margin, y]))  # right
+        for x in np.arange(-margin, lotWidth + margin, spacing):
+            self.road.objects.append(Obstacle(self.road, [x, -margin]))
+            self.road.objects.append(Obstacle(self.road, [x, lotHeight + margin]))
+        for y in np.arange(-margin, lotHeight + margin, spacing):
+            self.road.objects.append(Obstacle(self.road, [-margin, y]))
+            self.road.objects.append(Obstacle(self.road, [lotWidth + margin, y]))
 
     def _create_vehicles(self):
-        """
-        Place the agent vehicle, goal, and randomly positioned parked cars.
-        """
-        spots = self.config["parking_spots"]
-        width = self.config["lot_width"]
-        length = self.config["lot_length"]
-        aisle = self.config["aisle_width"]
-        n_parked = self.config.get("parked_vehicles", 4)
+        """Places the agent vehicle, goal landmark, and randomly positioned parked cars."""
+        numberOfSpots = self.config["parking_spots"]
+        spotWidth = self.config["lot_width"]
+        spotLength = self.config["lot_length"]
+        aisleWidth = self.config["aisle_width"]
+        numberOfParkedCars = self.config.get("parked_vehicles", 4)
 
-        # Spawn agent vehicle in the middle of the driving aisle, roughly centred
-        vehicle_x = (spots * width) / 2
-        vehicle_y = length + (aisle / 2)
+        # Spawning the agent in the centre of the driving aisle
+        vehicleX = (numberOfSpots * spotWidth) / 2
+        vehicleY = spotLength + (aisleWidth / 2)
 
         vehicle = self.action_type.vehicle_class(
-            self.road,
-            [vehicle_x, vehicle_y],
-            heading=0,
-            speed=0,
+            self.road, [vehicleX, vehicleY],
+            heading=0, speed=0,
         )
         self.road.vehicles.append(vehicle)
         self.controlled_vehicles = [vehicle]
 
-        # Goal: pick a random spot from one of the two rows
-        goal_row = self.np_random.integers(0, 2)
-        goal_spot = self.np_random.integers(0, spots)
+        # Picking a random spot for the goal
+        goalRow = self.np_random.integers(0, 2)
+        goalSpot = self.np_random.integers(0, numberOfSpots)
 
-        goal_x = goal_spot * width
-        if goal_row == 0:
-            goal_y = length / 2
+        goalX = goalSpot * spotWidth
+        if goalRow == 0:
+            goalY = spotLength / 2
         else:
-            goal_y = length + aisle + length / 2
+            goalY = spotLength + aisleWidth + spotLength / 2
 
-        goal = Landmark(self.road, [goal_x, goal_y], heading=0, speed=0)
+        goal = Landmark(self.road, [goalX, goalY], heading=0, speed=0)
         self.road.objects.append(goal)
         self.goal = goal
         vehicle.goal = goal
 
-        # Parked vehicles: randomly fill spots, skipping the goal spot
-        all_spots = [(r, s) for r in range(2) for s in range(spots)]
-        available = [(r, s) for r, s in all_spots
-                     if not (r == goal_row and s == goal_spot)]
+        # Filling random spots with parked cars, making sure we skip the goal spot
+        allSpots = [(r, s) for r in range(2) for s in range(numberOfSpots)]
+        availableSpots = [(r, s) for r, s in allSpots
+                          if not (r == goalRow and s == goalSpot)]
 
-        n_parked = min(n_parked, len(available))
-        chosen_indices = self.np_random.choice(len(available), size=n_parked, replace=False)
+        numberOfParkedCars = min(numberOfParkedCars, len(availableSpots))
+        chosenIndices = self.np_random.choice(len(availableSpots), size=numberOfParkedCars, replace=False)
 
-        for idx in chosen_indices:
-            r, s = available[int(idx)]
-            px = s * width
-            if r == 0:
-                # Top row: vehicle faces downward (into spot, away from aisle)
-                py = length / 2
-                heading = -np.pi / 2
+        for index in chosenIndices:
+            row, spotIndex = availableSpots[int(index)]
+            parkedX = spotIndex * spotWidth
+
+            if row == 0:
+                # Top row car faces into the spot
+                parkedY = spotLength / 2
+                parkedHeading = -np.pi / 2
             else:
-                # Bottom row: vehicle faces upward (into spot, away from aisle)
-                py = length + aisle + length / 2
-                heading = np.pi / 2
+                # Bottom row car faces into the spot
+                parkedY = spotLength + aisleWidth + spotLength / 2
+                parkedHeading = np.pi / 2
 
-            parked = Vehicle(self.road, [px, py], heading=heading, speed=0)
-            self.road.vehicles.append(parked)
+            parkedVehicle = Vehicle(self.road, [parkedX, parkedY], heading=parkedHeading, speed=0)
+            self.road.vehicles.append(parkedVehicle)
 
 
-# Test the environment is working correctly
+# Testing the environment renders and runs properly
 if __name__ == "__main__":
     env = SimpleParkingEnv(render_mode="human")
-    obs, info = env.reset()
-    print("Observation shape:", obs["observation"].shape if isinstance(obs, dict) else obs.shape)
-    print("Sample observation:", obs)
+    observation, info = env.reset()
+    print("Observation shape:",
+          observation["observation"].shape if isinstance(observation, dict) else observation.shape)
+    print("Sample observation:", observation)
 
     for step in range(200):
         action = env.action_space.sample()
-        obs, reward, terminated, truncated, info = env.step(action)
+        observation, reward, terminated, truncated, info = env.step(action)
         if terminated or truncated:
             print(f"Episode ended at step {step} | reward: {reward:.2f}")
-            obs, info = env.reset()
+            observation, info = env.reset()
 
     env.close()
 
@@ -201,6 +171,13 @@ Same 3-sided layout but everything is tighter:
 - 7 parked cars instead of 4, so half the lot is full
 """
 
+"""
+ComplexParkingEnv — paste this into custom_parking.py below SimpleParkingEnv.
+
+Tighter 3-sided lot layout with spots on the top, right, and bottom-left.
+Has a grass island in the centre and 7 parked obstacle cars per episode.
+"""
+
 
 class ComplexParkingEnv(ParkingEnv):
 
@@ -208,25 +185,18 @@ class ComplexParkingEnv(ParkingEnv):
     def default_config(cls) -> dict:
         config = super().default_config()
         config.update({
-            # Tighter spots than the simple lot
-            "spot_width": 3.2,     # Was 4 — much less wiggle room
-            "spot_length": 7,      # Was 8
-
-            "top_row_spots": 8,
-            "right_col_spots": 4,
-            "bottom_left_spots": 3,
-
-            # Shrunk the whole lot down so the aisle is narrower
-            "lot_width": 34,       # Was 40
-            "lot_height": 38,      # Increased from 30 — gives 8m bottom corridor past the island
-
-            # Island stays roughly the same
+            "spot_width": 4,
+            "spot_length": 8,
+            "top_row_spots": 11,
+            "right_col_spots": 6,
+            "lot_width": 50,
+            "lot_height": 42,
+            # Grass island sits in the bottom-left of the lot
             "island_x": 5,
-            "island_y": 16,
-            "island_w": 14,
-            "island_h": 10,
-
-            "vehicles_count": 7,   # Nearly half the spots filled
+            "island_y": 18,
+            "island_w": 22,
+            "island_h": 16,
+            "vehicles_count": 10,
             "duration": 100,
             "controlled_vehicles": 1,
             "screen_width": 700,
@@ -234,156 +204,160 @@ class ComplexParkingEnv(ParkingEnv):
         })
         return config
 
-    # Same helper methods as SimpleParkingEnv — only the config values differ,
-    # what makes it harder
-
     def _buildSpots(self):
-        """Same spot-building logic, just reads from this env's tighter config."""
-        spot_width = self.config["spot_width"]
-        spot_length = self.config["spot_length"]
-        lot_w = self.config["lot_width"]
-        lot_h = self.config["lot_height"]
-        spots = []
+        """
+        Builds a list of all parking spots across the top row and right column.
+        Each spot stores lane endpoints, a parking position, and a heading.
+        """
+        spotWidth = self.config["spot_width"]
+        spotLength = self.config["spot_length"]
+        lotWidth = self.config["lot_width"]
+        allSpots = []
 
-        # Top row
-        top_count = self.config["top_row_spots"]
-        top_start_x = (lot_w - top_count * spot_width) / 2
-        for i in range(top_count):
-            x = top_start_x + i * spot_width + spot_width / 2
-            spots.append({
+        # Top row — horizontal spots along the top, cars face downward
+        topCount = self.config["top_row_spots"]
+        topStartX = (lotWidth - topCount * spotWidth) / 2
+        for i in range(topCount):
+            xPosition = topStartX + i * spotWidth + spotWidth / 2
+            allSpots.append({
                 "id": ("top", i),
-                "lane_start": np.array([x, 0.0]),
-                "lane_end": np.array([x, spot_length]),
-                "park_pos": [x, spot_length / 2],
-                "park_heading": np.pi / 2,
+                "laneStart": np.array([xPosition, 0.0]),
+                "laneEnd": np.array([xPosition, spotLength]),
+                "parkPosition": [xPosition, spotLength / 2],
+                "parkHeading": np.pi / 2,
             })
 
-        # Right column — gap below top row is only 1m here (was 2 in simple)
-        right_count = self.config["right_col_spots"]
-        right_start_y = spot_length + 1
-        for i in range(right_count):
-            y = right_start_y + i * spot_width + spot_width / 2
-            spots.append({
+        # Right column — vertical spots on the right side, cars face left
+        rightCount = self.config["right_col_spots"]
+        rightStartY = spotLength + 1
+        for i in range(rightCount):
+            yPosition = rightStartY + i * spotWidth + spotWidth / 2
+            allSpots.append({
                 "id": ("right", i),
-                "lane_start": np.array([lot_w, y]),
-                "lane_end": np.array([lot_w - spot_length, y]),
-                "park_pos": [lot_w - spot_length / 2, y],
-                "park_heading": np.pi,
+                "laneStart": np.array([lotWidth, yPosition]),
+                "laneEnd": np.array([lotWidth - spotLength, yPosition]),
+                "parkPosition": [lotWidth - spotLength / 2, yPosition],
+                "parkHeading": np.pi,
             })
 
-        # Bottom-left cluster
-        bl_count = self.config["bottom_left_spots"]
-        for i in range(bl_count):
-            x = 2 + i * spot_width + spot_width / 2
-            spots.append({
-                "id": ("bottom_left", i),
-                "lane_start": np.array([x, lot_h]),
-                "lane_end": np.array([x, lot_h - spot_length]),
-                "park_pos": [x, lot_h - spot_length / 2],
-                "park_heading": -np.pi / 2,
-            })
-
-        return spots
+        return allSpots
 
     def _addBarriers(self):
-        lot_w = self.config["lot_width"]
-        lot_h = self.config["lot_height"]
+        """Places obstacle objects around the lot boundary."""
+        lotWidth = self.config["lot_width"]
+        lotHeight = self.config["lot_height"]
+        margin = 1
+        spacing = 2
 
-        for x in np.arange(-1, lot_w + 2, 2):
-            self.road.objects.append(Obstacle(self.road, [x, -1]))
-            self.road.objects.append(Obstacle(self.road, [x, lot_h + 1]))
-        for y in np.arange(-1, lot_h + 2, 2):
-            self.road.objects.append(Obstacle(self.road, [-1, y]))
-            self.road.objects.append(Obstacle(self.road, [lot_w + 1, y]))
+        for x in np.arange(-margin, lotWidth + margin + 1, spacing):
+            self.road.objects.append(Obstacle(self.road, [x, -margin]))
+            self.road.objects.append(Obstacle(self.road, [x, lotHeight + margin]))
+        for y in np.arange(-margin, lotHeight + margin + 1, spacing):
+            self.road.objects.append(Obstacle(self.road, [-margin, y]))
+            self.road.objects.append(Obstacle(self.road, [lotWidth + margin, y]))
 
     def _addGrassIsland(self):
-        ix = self.config["island_x"]
-        iy = self.config["island_y"]
-        iw = self.config["island_w"]
-        ih = self.config["island_h"]
+        """Fills the grass island area with packed obstacles."""
+        islandX = self.config["island_x"]
+        islandY = self.config["island_y"]
+        islandWidth = self.config["island_w"]
+        islandHeight = self.config["island_h"]
 
-        # Perimeter-only
-        for x in np.arange(ix, ix + iw + 1, 2):
-            self.road.objects.append(Obstacle(self.road, [x, iy]))           # top edge
-            self.road.objects.append(Obstacle(self.road, [x, iy + ih]))      # bottom edge
-        for y in np.arange(iy + 2, iy + ih, 2):
-            self.road.objects.append(Obstacle(self.road, [ix, y]))           # left edge
-            self.road.objects.append(Obstacle(self.road, [ix + iw, y]))      # right edge
+        for x in np.arange(islandX, islandX + islandWidth + 1, 2):
+            for y in np.arange(islandY, islandY + islandHeight + 1, 2):
+                self.road.objects.append(Obstacle(self.road, [x, y]))
 
     def _create_road(self):
-        net = RoadNetwork()
-        lt = (LineType.CONTINUOUS, LineType.CONTINUOUS)
+        """Sets up the road network with spot lanes, barriers, and the grass island."""
+        network = RoadNetwork()
+        lineTypes = (LineType.CONTINUOUS, LineType.CONTINUOUS)
 
-        spots = self._buildSpots()
-        for s in spots:
-            net.add_lane(
-                s["id"][0], str(s["id"][1]),
-                StraightLane(s["lane_start"], s["lane_end"],
-                             width=self.config["spot_width"], line_types=lt),
+        # Creating lanes for each parking spot
+        spotData = self._buildSpots()
+        for spot in spotData:
+            network.add_lane(
+                spot["id"][0], str(spot["id"][1]),
+                StraightLane(spot["laneStart"], spot["laneEnd"],
+                             width=self.config["spot_width"], line_types=lineTypes),
             )
 
         self.road = Road(
-            network=net, np_random=self.np_random,
+            network=network, np_random=self.np_random,
             record_history=self.config.get("show_trajectories", False),
         )
 
         self._addBarriers()
         self._addGrassIsland()
-        self._spot_data = spots
+
+        # Storing spot data so _create_vehicles can use it
+        self._spotData = spotData
 
     def _create_vehicles(self):
-        # Same logic as simple — random goal, random obstacle positions — just more of them.
-        lot_w = self.config["lot_width"]
-        lot_h = self.config["lot_height"]
-        spots = self._spot_data
+        """Places the agent, a random goal, and 7 parked obstacle cars."""
+        lotWidth = self.config["lot_width"]
+        spotLength = self.config["spot_length"]
+        islandY = self.config["island_y"]
+        islandX = self.config["island_x"]
+        islandWidth = self.config["island_w"]
+        numberOfObstacles = self.config["vehicles_count"]
+        spotData = self._spotData
 
-        # Ego car in the clear right-side aisle, above the island.
-        # Previously spawned at (lot_w/2, lot_h/2) = (17, 15) which placed it
-        # inside the island's x-range with only 1m gap to the first obstacle row.
+        # Spawning the agent in the L-shaped driving area, between the top row
+        # and the grass island. Need to make sure this is NOT inside the island.
+        islandRightEdge = islandX + islandWidth
+        rightColumnStart = lotWidth - spotLength
+        vehicleX = (islandRightEdge + rightColumnStart) / 2  # Centre of the gap
+        vehicleY = (spotLength + islandY) / 2                # Middle of horizontal aisle
+
         vehicle = self.action_type.vehicle_class(
-            self.road, [lot_w * 0.75, lot_h * 0.25],
+            self.road, [vehicleX, vehicleY],
             heading=0, speed=0,
         )
         self.road.vehicles.append(vehicle)
         self.controlled_vehicles = [vehicle]
 
-        # Shuffle spots, pop one for the goal
-        indices = list(range(len(spots)))
-        self.np_random.shuffle(indices)
+        # Shuffling spot indices so the goal and obstacles are random each episode
+        spotIndices = list(range(len(spotData)))
+        self.np_random.shuffle(spotIndices)
 
-        goal_spot = spots[indices.pop()]
+        # First index becomes the goal spot
+        goalIndex = spotIndices.pop()
+        goalSpot = spotData[goalIndex]
+
         goal = Landmark(
-            self.road, goal_spot["park_pos"],
-            heading=goal_spot["park_heading"], speed=0,
+            self.road, goalSpot["parkPosition"],
+            heading=goalSpot["parkHeading"], speed=0,
         )
         self.road.objects.append(goal)
         self.goal = goal
         vehicle.goal = goal
 
-        # Fill 7 of the remaining spots with parked cars
-        num_obstacles = self.config["vehicles_count"]
-        for i in range(min(num_obstacles, len(indices))):
-            s = spots[indices[i]]
-            parked = Vehicle(
-                self.road, s["park_pos"],
-                heading=s["park_heading"], speed=0,
+        # Filling remaining spots with parked cars
+        numberToPlace = min(numberOfObstacles, len(spotIndices))
+        for i in range(numberToPlace):
+            currentSpot = spotData[spotIndices[i]]
+
+            parkedVehicle = Vehicle(
+                self.road, currentSpot["parkPosition"],
+                heading=currentSpot["parkHeading"], speed=0,
             )
-            parked.act = lambda *a, **kw: None
-            parked.color = (50, 50, 200)
-            self.road.vehicles.append(parked)
+            parkedVehicle.act = lambda *a, **kw: None
+            parkedVehicle.color = (50, 50, 200)
+            self.road.vehicles.append(parkedVehicle)
 
 
-# Quick sanity check
+# Testing the complex lot renders correctly
 if __name__ == "__main__":
     env = ComplexParkingEnv(render_mode="human")
-    obs, info = env.reset()
-    print("Obs shape:", obs["observation"].shape if isinstance(obs, dict) else obs.shape)
+    observation, info = env.reset()
+    print("Observation shape:",
+          observation["observation"].shape if isinstance(observation, dict) else observation.shape)
 
     for step in range(300):
         action = env.action_space.sample()
-        obs, reward, terminated, truncated, info = env.step(action)
+        observation, reward, terminated, truncated, info = env.step(action)
         if terminated or truncated:
             print(f"Done at step {step}, reward: {reward:.2f}")
-            obs, info = env.reset()
+            observation, info = env.reset()
 
     env.close()

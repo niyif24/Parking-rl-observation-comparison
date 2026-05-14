@@ -1,7 +1,7 @@
 """
 observation_wrapper.py
-Combines KinematicsGoal and LiDAR into one flat vector so we can
-use SB3's MlpPolicy without messing around with dict obs spaces.
+Combines KinematicsGoal and LiDAR observations into a single flat vector so we
+can use SB3's MlpPolicy without needing to deal with dict observation spaces.
 """
 
 import numpy as np
@@ -13,71 +13,76 @@ from highway_env.envs.common.observation import LidarObservation
 class CombinedObservationWrapper(gym.ObservationWrapper):
     """
     Wraps a parking env that uses KinematicsGoal and bolts LiDAR on top.
-    Flattens everything into a single array — ego state, goal state, and
-    distance readings all in one vector.
+    Flattens the agent state, goal state, and distance readings into one array.
     """
 
     def __init__(self, env, lidarCells=16):
         super().__init__(env)
         self.lidarCells = lidarCells
 
-        # Create a LiDAR observer we can call each step — gives us
-        # distance readings in evenly spaced angles around the car
+        # Creating a LiDAR observer that we call manually each step.
+        # Gives back distance readings in evenly spaced angles around the car.
         self.lidarObserver = LidarObservation(env.unwrapped, cells=lidarCells)
 
-        # Quick reset to measure sizes — KinematicsGoal gives a dict
-        # with "observation" (vehicle state) and "desired_goal" (target spot)
-        sampleObs, _ = env.reset()
-        kinematicFlat = np.concatenate([
-            sampleObs["observation"],
-            sampleObs["desired_goal"],
-        ])
+        # Doing a quick reset so we can measure the actual observation sizes.
+        # KinematicsGoal returns a dict with "observation" (agent state) and
+        # "desired_goal" (target spot state).
+        sampleObservation, info = env.reset()
+        kinematicObservation = sampleObservation["observation"]
+        goalObservation = sampleObservation["desired_goal"]
 
-        # LiDAR can sometimes come back 2D so flatten it just in case
+        kinematicFlattened = np.concatenate([kinematicObservation, goalObservation])
+
+        # LiDAR can sometimes return a 2D array, so flattening it just to be safe
         lidarSample = self.lidarObserver.observe()
         if lidarSample.ndim > 1:
             lidarSample = lidarSample.flatten()
 
-        totalSize = len(kinematicFlat) + len(lidarSample)
+        totalSize = len(kinematicFlattened) + len(lidarSample)
 
-        # Swap out the dict space for a flat box
+        # Replacing the original dict observation space with a single flat Box
         self.observation_space = spaces.Box(
             low=-np.inf, high=np.inf,
             shape=(totalSize,),
             dtype=np.float64,
         )
 
-    def observation(self, obs):
-        """Squash kinematic + goal + lidar into one vector."""
-        kinematic = np.concatenate([obs["observation"], obs["desired_goal"]])
+    def observation(self, observation):
+        """Combines kinematic state, goal state, and lidar readings into one vector."""
+        kinematicObservation = observation["observation"]
+        goalObservation = observation["desired_goal"]
+        kinematicFlattened = np.concatenate([kinematicObservation, goalObservation])
 
-        lidar = self.lidarObserver.observe()
-        if lidar.ndim > 1:
-            lidar = lidar.flatten()
+        # Getting a fresh lidar reading and flattening if needed
+        lidarReading = self.lidarObserver.observe()
+        if lidarReading.ndim > 1:
+            lidarReading = lidarReading.flatten()
 
-        return np.concatenate([kinematic, lidar])
+        combinedObservation = np.concatenate([kinematicFlattened, lidarReading])
+        return combinedObservation
 
 
-# Quick test to check the wrapper actually works
+# Testing the wrapper works correctly
 if __name__ == "__main__":
     import highway_env
 
-    baseEnv = gym.make("parking-v0")
-    env = CombinedObservationWrapper(baseEnv, lidarCells=16)
+    baseEnvironment = gym.make("parking-v0")
+    env = CombinedObservationWrapper(baseEnvironment, lidarCells=16)
 
-    obs, info = env.reset()
-    print(f"Combined obs shape: {obs.shape}")
-    print(f"Values: {obs}")
+    observation, info = env.reset()
+    print(f"Combined observation shape: {observation.shape}")
+    print(f"Sample values: {observation}")
 
+    # Running a few random steps to make sure nothing breaks mid-episode
     for step in range(50):
         action = env.action_space.sample()
-        obs, reward, terminated, truncated, info = env.step(action)
+        observation, reward, terminated, truncated, info = env.step(action)
 
         if step % 10 == 0:
-            print(f"Step {step} | shape: {obs.shape} | reward: {reward:.2f}")
+            print(f"Step {step} | shape: {observation.shape} | reward: {reward:.2f}")
 
         if terminated or truncated:
-            obs, info = env.reset()
+            observation, info = env.reset()
 
     env.close()
     print("Wrapper works fine.")
