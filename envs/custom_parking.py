@@ -1,8 +1,6 @@
-"""
-custom_parking.py
-Custom parking environments for the RL parking project.
-Subclasses highway-env's ParkingEnv with simple and complex lot layouts.
-"""
+
+# Custom parking environments (simple and complex parking lots)
+
 
 import numpy as np
 from highway_env.envs.parking_env import ParkingEnv
@@ -13,11 +11,11 @@ from highway_env.vehicle.objects import Landmark, Obstacle
 
 
 class SimpleParkingEnv(ParkingEnv):
-    """
-    Simple open parking lot with wide aisles and a small number of parked cars.
-    Two rows of spots face a central driving aisle. Inherits reward and
-    termination logic from ParkingEnv, only the layout is customised.
-    """
+
+    # Simple open parking lot with wide aisles and a small number of parked cars.
+    # Two rows of spots face a central driving aisle. Inherits reward and
+    # termination logic from ParkingEnv, only the layout is customised.
+
 
     @classmethod
     def default_config(cls) -> dict:
@@ -37,7 +35,7 @@ class SimpleParkingEnv(ParkingEnv):
         return config
 
     def _create_road(self):
-        """Builds the road network with two rows of spots and perimeter barriers."""
+        # Builds the road network with two rows of spots and perimeter barriers.
         network = RoadNetwork()
 
         # Pulling config values into local variables
@@ -87,7 +85,6 @@ class SimpleParkingEnv(ParkingEnv):
             self.road.objects.append(Obstacle(self.road, [lotWidth + margin, y]))
 
     def _create_vehicles(self):
-        """Places the agent vehicle, goal landmark, and randomly positioned parked cars."""
         numberOfSpots = self.config["parking_spots"]
         spotWidth = self.config["lot_width"]
         spotLength = self.config["lot_length"]
@@ -162,21 +159,11 @@ if __name__ == "__main__":
 
     env.close()
 
-"""
-ComplexParkingEnv — paste this into custom_parking.py below SimpleParkingEnv.
- 
-Same 3-sided layout but everything is tighter:
-- Narrower spots so the car barely fits
-- Smaller lot overall so there's less room to manoeuvre
-- 7 parked cars instead of 4, so half the lot is full
-"""
 
-"""
-ComplexParkingEnv — paste this into custom_parking.py below SimpleParkingEnv.
-
-Tighter 3-sided lot layout with spots on the top, right, and bottom-left.
-Has a grass island in the centre and 7 parked obstacle cars per episode.
-"""
+# Same 3-sided layout but everything is tighter:
+# - Narrower spots so the car barely fits
+# - Smaller lot overall so there's less room to manoeuvre
+# - 7 parked cars instead of 4, so half the lot is full
 
 
 class ComplexParkingEnv(ParkingEnv):
@@ -268,7 +255,7 @@ class ComplexParkingEnv(ParkingEnv):
                 self.road.objects.append(Obstacle(self.road, [x, y]))
 
     def _create_road(self):
-        """Sets up the road network with spot lanes, barriers, and the grass island."""
+        # Sets up the road network with spot lanes, barriers, and the grass island.
         network = RoadNetwork()
         lineTypes = (LineType.CONTINUOUS, LineType.CONTINUOUS)
 
@@ -293,7 +280,7 @@ class ComplexParkingEnv(ParkingEnv):
         self._spotData = spotData
 
     def _create_vehicles(self):
-        """Places the agent, a random goal, and 7 parked obstacle cars."""
+        # Places the agent, a random goal, and 7 parked obstacle cars.
         lotWidth = self.config["lot_width"]
         spotLength = self.config["spot_length"]
         islandY = self.config["island_y"]

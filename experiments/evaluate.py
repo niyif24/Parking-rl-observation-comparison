@@ -1,17 +1,8 @@
-"""
-evaluate.py
 
-Loads a trained PPO parking agent and evaluates it for a fixed number of
-episodes, recording success rate, average episode length, total collisions,
-and cumulative reward per episode.
+#Loads a trained PPO parking agent and evaluates it for a fixed number of
+#episodes, recording success rate, average episode length, total collisions,
+#and cumulative reward per episode.
 
-The run name is reconstructed from --env / --obs / --seed so it matches
-exactly what train.py used when saving the model.
-
-Usage:
-    python -m experiments.evaluate --env simple  --obs kinematic --seed 1
-    python -m experiments.evaluate --env complex --obs lidar     --seed 3
-"""
 
 import os
 import argparse
