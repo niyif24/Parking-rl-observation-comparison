@@ -1,21 +1,10 @@
-"""
-train.py
 
-Trains a PPO parking agent for one (environment, observation, seed) combination.
+# Trains a PPO parking agent for one (environment, observation, seed) combination.
 
-The hyperparameters are kept the same across every run since the whole
-point of the experiment is a fair comparison between observation types.
+# The hyperparameters are kept the same across every run since the whole
+# point of the experiment is a fair comparison between observation types.
 
-An EvalCallback runs alongside training to periodically evaluate the agent
-and save the best-performing checkpoint, rather than just the final-step
-model. We need this because the pilot revealed that some conditions peak
-mid-training and decline afterwards (simple_kinematic was the worst case,
-going from a peak of -13 down to -65 by the end of training).
 
-Usage:
-    python -m experiments.train --env simple  --obs kinematic --seed 1
-    python -m experiments.train --env complex --obs lidar     --seed 3
-"""
 
 import os
 import shutil
@@ -39,9 +28,7 @@ NUMBER_OF_STEPS_PER_UPDATE = 2048
 GAMMA = 0.95
 DEFAULT_TIMESTEPS = 200_000
 
-# Eval callback settings. Save the best checkpoint rather than the
-# final one, (for report/documentation) which matters because the pilot showed some conditions peak
-# mid-training and degrade after that.
+# Eval callback settings. Save the best checkpoint rather than the final one, (for report/documentation)
 EVALUATION_FREQUENCY_DURING_TRAINING = 10_000
 NUMBER_OF_EVALUATION_EPISODES = 5
 EVALUATION_SEED_OFFSET_DURING_TRAINING = 500
@@ -78,8 +65,6 @@ def makeEnvironment(environmentType, observationType, seed):
     if observationType == "combined":
         environment = CombinedObservationWrapper(environment)
 
-    # Monitor writes per-episode reward and length into the info dict, so
-    # tensorboard picks them up automatically.
     environment = Monitor(environment)
 
     # Seeding everything we can. (For report/documentation) Forgot to seed action_space the first
@@ -137,11 +122,7 @@ def main():
         arguments.seed + EVALUATION_SEED_OFFSET_DURING_TRAINING,
     )
 
-    # Setting up the eval callback. Every EVALUATION_FREQUENCY_DURING_TRAINING
-    # timesteps, training pauses, the current policy runs on the eval env
-    # for NUMBER_OF_EVALUATION_EPISODES episodes, and the model gets saved
-    # if the mean reward is the best so far. The artifacts go in a subfolder
-    # inside modelDir so they stay grouped with the run they belong to.
+    # Setting up the eval callback.
     evaluationLogsDirectory = os.path.join(arguments.modelDir, runName + "_eval")
     evaluationCallback = EvalCallback(
         evaluationEnvironment,
@@ -155,9 +136,6 @@ def main():
     )
 
     # Choosing the SB3 policy class.
-    # KinematicsGoal gives a Dict observation, so SB3 needs MultiInputPolicy
-    # to handle it. The LiDAR and combined vectors are flat arrays, so the
-    # standard MlpPolicy is what we want for those.
     if arguments.observationType == "kinematic":
         policyType = "MultiInputPolicy"
     else:
@@ -186,8 +164,6 @@ def main():
     )
 
     # Moving the best checkpoint to where evaluate.py expects to find it.
-    # EvalCallback saves it as "best_model.zip" inside evaluationLogsDirectory,
-    # so we move it over to the standard ./models/{runName}.zip location.
     finalModelPath = os.path.join(arguments.modelDir, runName + ".zip")
     bestModelSourcePath = os.path.join(evaluationLogsDirectory, "best_model.zip")
 

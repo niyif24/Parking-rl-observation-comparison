@@ -192,10 +192,10 @@ class ComplexParkingEnv(ParkingEnv):
         return config
 
     def _buildSpots(self):
-        """
-        Builds a list of all parking spots across the top row and right column.
-        Each spot stores lane endpoints, a parking position, and a heading.
-        """
+
+        # Builds a list of all parking spots across the top row and right column.
+        # Each spot stores lane endpoints, a parking position, and a heading.
+
         spotWidth = self.config["spot_width"]
         spotLength = self.config["spot_length"]
         lotWidth = self.config["lot_width"]
@@ -230,7 +230,6 @@ class ComplexParkingEnv(ParkingEnv):
         return allSpots
 
     def _addBarriers(self):
-        """Places obstacle objects around the lot boundary."""
         lotWidth = self.config["lot_width"]
         lotHeight = self.config["lot_height"]
         margin = 1
@@ -244,7 +243,6 @@ class ComplexParkingEnv(ParkingEnv):
             self.road.objects.append(Obstacle(self.road, [lotWidth + margin, y]))
 
     def _addGrassIsland(self):
-        """Fills the grass island area with packed obstacles."""
         islandX = self.config["island_x"]
         islandY = self.config["island_y"]
         islandWidth = self.config["island_w"]

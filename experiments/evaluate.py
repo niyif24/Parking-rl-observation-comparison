@@ -128,7 +128,7 @@ def main():
     avgReward = np.mean(episodeRewards)
 
     print()
-    print(f"=== Results over {arguments.episodes} episodes ===")
+    print(f"Results over {arguments.episodes} episodes")
     print(f"Success rate:          {successRate:.1f}%")
     print(f"Avg episode length:    {avgLength:.1f} steps")
     print(f"Total collisions:      {totalCollisions}")

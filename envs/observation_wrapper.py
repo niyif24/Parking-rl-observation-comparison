@@ -1,8 +1,6 @@
-"""
-observation_wrapper.py
-Combines KinematicsGoal and LiDAR observations into a single flat vector so we
-can use SB3's MlpPolicy without needing to deal with dict observation spaces.
-"""
+
+# Combines KinematicsGoal and LiDAR observations into a single flat vector so we
+# can use SB3's MlpPolicy without needing to deal with dict observation spaces.
 
 import numpy as np
 import gymnasium as gym
@@ -11,11 +9,6 @@ from highway_env.envs.common.observation import LidarObservation
 
 
 class CombinedObservationWrapper(gym.ObservationWrapper):
-    """
-    Wraps a parking env that uses KinematicsGoal and bolts LiDAR on top.
-    Flattens the agent state, goal state, and distance readings into one array.
-    """
-
     def __init__(self, env, lidarCells=16):
         super().__init__(env)
         self.lidarCells = lidarCells
@@ -48,7 +41,7 @@ class CombinedObservationWrapper(gym.ObservationWrapper):
         )
 
     def observation(self, observation):
-        """Combines kinematic state, goal state, and lidar readings into one vector."""
+        # Combines kinematic state, goal state, and lidar readings into one vector.
         kinematicObservation = observation["observation"]
         goalObservation = observation["desired_goal"]
         kinematicFlattened = np.concatenate([kinematicObservation, goalObservation])

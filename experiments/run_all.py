@@ -1,17 +1,7 @@
-"""
-Step 17 batch runner. Loops through all 6 conditions x N seeds, calling
-train.py and then evaluate.py for each combination.
 
-Default is 3 seeds per condition (18 runs total), with --seeds 5 as an
-option if there is time. Results accumulate progressively in the results
-folder rather than all at the end, so if the script crashes partway, the
-completed conditions still have their data saved.
+# Loops through all 6 conditions x 3 seeds, calling
+# train.py and then evaluate.py for each combination.
 
-If a condition fails (training crashes or eval errors), the script logs
-it and moves on rather than stopping. The end-of-run summary shows which
-ones failed so they can be re-run individually with --skip-existing.
-
-"""
 
 import os
 import sys
@@ -25,13 +15,9 @@ ENVIRONMENT_TYPES = ["simple", "complex"]
 OBSERVATION_TYPES = ["kinematic", "lidar", "combined"]
 
 DEFAULT_NUMBER_OF_SEEDS = 3
-
-# Width to pad the status labels to in the end-of-run summary, so the
-# run names line up nicely in the output regardless of which label was used.
 STATUS_LABEL_WIDTH = 11
 
 
-# Formats a number of seconds as "Hh Mm" for the progress prints
 def formatDuration(seconds):
     hours = int(seconds // 3600)
     minutes = int((seconds % 3600) // 60)
@@ -39,8 +25,7 @@ def formatDuration(seconds):
 
 
 # Calls train.py then evaluate.py for one (environment, observation, seed)
-# combination. Returns (trainingSucceeded, evaluationSucceeded) so we know
-# exactly where each failure happened.
+# combination.
 def runOneCondition(environmentType, observationType, seed, modelDir, resultsDir, skipExisting):
     runName = f"{environmentType}_{observationType}_seed{seed}"
     modelPath = os.path.join(modelDir, runName + ".zip")
@@ -48,7 +33,7 @@ def runOneCondition(environmentType, observationType, seed, modelDir, resultsDir
 
     # Skipping conditions that are already done, if asked to. Both the
     # model file AND the results JSON have to exist for a run to count as
-    # finished - just having a model isn't enough.
+    # finished.
     if skipExisting and os.path.exists(modelPath) and os.path.exists(resultsPath):
         print(f"Skipping {runName} (already done)")
         return True, True
@@ -95,10 +80,6 @@ def main():
     arguments = parser.parse_args()
 
     # Building the list of (environment, observation, seed) combinations.
-    # The seed loop is the OUTERMOST one on purpose. This means seed 1 of
-    # every condition runs before any seed 2 starts. If the script gets
-    # stopped early we end up with at least one seed of every condition,
-    # rather than several seeds of just a few conditions.
     conditions = []
     for seed in range(1, arguments.numberOfSeeds + 1):
         for environmentType in ENVIRONMENT_TYPES:
