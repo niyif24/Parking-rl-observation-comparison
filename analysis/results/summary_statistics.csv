@@ -1,0 +1,19 @@
+Condition,Metric,Mean,Standard deviation,Minimum,Maximum
+simple_kinematic,Success rate (%),2.000,2.828,0.000,6.000
+simple_kinematic,Average episode length (steps),143.893,96.366,18.180,252.320
+simple_kinematic,Total collisions,73.667,20.171,51.000,100.000
+simple_lidar,Success rate (%),0.000,0.000,0.000,0.000
+simple_lidar,Average episode length (steps),12.857,1.826,10.280,14.290
+simple_lidar,Total collisions,100.000,0.000,100.000,100.000
+simple_combined,Success rate (%),0.000,0.000,0.000,0.000
+simple_combined,Average episode length (steps),89.213,81.637,28.690,204.620
+simple_combined,Total collisions,86.333,17.913,61.000,99.000
+complex_kinematic,Success rate (%),3.333,3.399,0.000,8.000
+complex_kinematic,Average episode length (steps),10.973,0.659,10.110,11.710
+complex_kinematic,Total collisions,96.667,3.399,92.000,100.000
+complex_lidar,Success rate (%),0.000,0.000,0.000,0.000
+complex_lidar,Average episode length (steps),9.597,0.336,9.330,10.070
+complex_lidar,Total collisions,100.000,0.000,100.000,100.000
+complex_combined,Success rate (%),5.000,2.449,2.000,8.000
+complex_combined,Average episode length (steps),16.233,7.140,11.100,26.330
+complex_combined,Total collisions,94.000,1.414,92.000,95.000
