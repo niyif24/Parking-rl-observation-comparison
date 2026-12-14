@@ -88,10 +88,7 @@ Activate the environment with `.venv\Scripts\activate` on Windows or `source .ve
 
 ```bash
 pip install -r requirements.txt
-pip install tqdm rich
 ```
-
-`tqdm` and `rich` are needed for the training progress bar.
 
 ## Usage
 
@@ -106,6 +103,9 @@ python -m experiments.evaluate --env simple --obs kinematic --seed 1
 
 # Train and evaluate all 18 runs
 python -m experiments.run_all
+
+# Same, but skip runs that already have a model and results
+python -m experiments.run_all --skip-existing
 
 # Pilot: train all 6 conditions once, for 100,000 timesteps each
 python -m experiments.test_run

@@ -163,7 +163,7 @@ if __name__ == "__main__":
 # Same 3-sided layout but everything is tighter:
 # - Narrower spots so the car barely fits
 # - Smaller lot overall so there's less room to manoeuvre
-# - 7 parked cars instead of 4, so half the lot is full
+# - 10 parked cars instead of 4, so more than half of the 17 spots are full
 
 
 class ComplexParkingEnv(ParkingEnv):
@@ -278,7 +278,7 @@ class ComplexParkingEnv(ParkingEnv):
         self._spotData = spotData
 
     def _create_vehicles(self):
-        # Places the agent, a random goal, and 7 parked obstacle cars.
+        # Places the agent, a random goal, and 10 parked obstacle cars.
         lotWidth = self.config["lot_width"]
         spotLength = self.config["spot_length"]
         islandY = self.config["island_y"]

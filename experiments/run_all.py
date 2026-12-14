@@ -29,10 +29,10 @@ def formatDuration(seconds):
 def runOneCondition(environmentType, observationType, seed, modelDir, resultsDir, skipExisting):
     runName = f"{environmentType}_{observationType}_seed{seed}"
     modelPath = os.path.join(modelDir, runName + ".zip")
-    resultsPath = os.path.join(resultsDir, runName + ".json")
+    resultsPath = os.path.join(resultsDir, runName + ".csv")
 
     # Skipping conditions that are already done, if asked to. Both the
-    # model file AND the results JSON have to exist for a run to count as
+    # model file AND the results CSV have to exist for a run to count as
     # finished.
     if skipExisting and os.path.exists(modelPath) and os.path.exists(resultsPath):
         print(f"Skipping {runName} (already done)")
@@ -44,6 +44,7 @@ def runOneCondition(environmentType, observationType, seed, modelDir, resultsDir
         "--env", environmentType,
         "--obs", observationType,
         "--seed", str(seed),
+        "--modelDir", modelDir,
     ]
     trainingResult = subprocess.run(trainingCommand)
     trainingSucceeded = trainingResult.returncode == 0
@@ -59,6 +60,8 @@ def runOneCondition(environmentType, observationType, seed, modelDir, resultsDir
         "--env", environmentType,
         "--obs", observationType,
         "--seed", str(seed),
+        "--modelDir", modelDir,
+        "--resultsDir", resultsDir,
     ]
     evaluationResult = subprocess.run(evaluationCommand)
     evaluationSucceeded = evaluationResult.returncode == 0
@@ -75,8 +78,8 @@ def main():
                         help="skip conditions that already have a model and a results file")
     parser.add_argument("--modelDir", type=str, default="./models/",
                         help="where the trained models live")
-    parser.add_argument("--resultsDir", type=str, default="./analysis/results/",
-                        help="where the evaluation JSONs live")
+    parser.add_argument("--resultsDir", type=str, default="./results/",
+                        help="where the evaluation CSVs live")
     arguments = parser.parse_args()
 
     # Building the list of (environment, observation, seed) combinations.
@@ -168,7 +171,7 @@ def main():
         print()
         print("Results are in:")
         print(f"  Models: {arguments.modelDir}")
-        print(f"  JSONs:  {arguments.resultsDir}")
+        print(f"  CSVs:   {arguments.resultsDir}")
         print(f"  Tensorboard logs: ./logs/")
 
 

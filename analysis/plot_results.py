@@ -1,7 +1,7 @@
 #
 # This script reads the reward curves that Stable-Baselines3 logged to
 # TensorBoard during training. For each condition it averages the
-# curves across the five seeds and plots the average with a shaded area showing
+# curves across the three seeds and plots the average with a shaded area showing
 # the mean plus or minus one standard deviation. It produces two figures, one
 # for the simple lot and one for the complex lot, each holding three lines (one
 # per observation type).
@@ -140,7 +140,7 @@ def plotLayout(layout):
         colour = OBSERVATION_COLOURS[observationType]
         label = OBSERVATION_LABELS[observationType]
 
-        # The solid line is the average across the five seeds.
+        # The solid line is the average across the three seeds.
         axis.plot(sharedSteps, meanReward, color=colour, label=label)
 
         # Working out the upper and lower edges of the shaded band, then filling
@@ -221,7 +221,7 @@ def loadConditionMetrics(layout, observationType):
 
 
 # Draws one grouped bar chart for a single metric. The x axis holds the two
-# parking layouts. Each bar height is the mean across the five seeds and the error bar on it is the
+# parking layouts. Each bar height is the mean across the three seeds and the error bar on it is the
 # standard deviation across the seeds.
 def plotMetricBarChart(metricKey):
     figure, axis = plt.subplots(figsize=(8, 5))
@@ -274,7 +274,7 @@ def plotMetricBarChart(metricKey):
 
 
 # For every condition and every metric it records the mean, standard deviation, minimum
-# and maximum across the five seeds.
+# and maximum across the three seeds.
 def writeSummaryTable():
     outputPath = os.path.join(RESULTS_DIRECTORY, "summary_statistics.csv")
 

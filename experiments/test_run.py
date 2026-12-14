@@ -7,7 +7,7 @@ import subprocess
 ENVIRONMENT_TYPES = ["simple", "complex"]
 OBSERVATION_TYPES = ["kinematic", "lidar", "combined"]
 
-# Using a high seed so the pilot runs don't clash with seeds 1-5
+# Using a high seed so the pilot runs don't clash with seeds 1-3
 PILOT_SEED = 99
 PILOT_TIMESTEPS = 100_000
 
